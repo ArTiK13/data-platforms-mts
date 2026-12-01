@@ -13,6 +13,9 @@ CREATE EXTERNAL TABLE team08.team08_ext (
 LOCATION ('gpfdist://team-05-en:8081/team08/taxi_small.csv')
 FORMAT 'CSV' (HEADER);
 
+SELECT COUNT(*) AS external_rows
+FROM team08.team08_ext;
+
 CREATE TABLE team08.team08_taxi (
     LIKE team08.team08_ext
 )
@@ -21,7 +24,7 @@ DISTRIBUTED BY (pickup_at);
 INSERT INTO team08.team08_taxi
 SELECT * FROM team08.team08_ext;
 
-SELECT COUNT(*)
+SELECT COUNT(*) AS loaded_rows
 FROM team08.team08_taxi;
 
 SELECT gp_segment_id, COUNT(*)
