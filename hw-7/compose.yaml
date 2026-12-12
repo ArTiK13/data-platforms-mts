@@ -1,0 +1,40 @@
+name: mts-hw7
+
+services:
+  db:
+    image: postgres:16.13
+    environment:
+      POSTGRES_DB: warehouse
+      POSTGRES_USER: warehouse
+      POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:?}
+    volumes:
+      - warehouse:/var/lib/postgresql/data
+      - ./verify.sql:/hw7/verify.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U warehouse -d warehouse"]
+      interval: 2s
+      timeout: 3s
+      retries: 25
+
+  superset:
+    image: apache/superset:6.0.0-dev
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${HW7_PORT:-8088}:8088"
+    environment:
+      SUPERSET_CONFIG_PATH: /hw7/superset_config.py
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:?}
+      SUPERSET_PASSWORD: ${SUPERSET_PASSWORD:?}
+      HW7_USER: ${HW7_USER:-user08}
+      WAREHOUSE_ADMIN_DSN: postgresql://warehouse:${DB_ADMIN_PASSWORD:?}@db:5432/warehouse
+      WAREHOUSE_READER_PASSWORD: ${WAREHOUSE_READER_PASSWORD:?}
+    volumes:
+      - metadata:/app/superset_home
+      - .:/hw7:ro
+      - ./.data:/data:ro
+
+volumes:
+  warehouse:
+  metadata:
